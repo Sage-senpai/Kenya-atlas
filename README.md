@@ -1,9 +1,12 @@
-# Kenya Climate & Biodiversity Atlas — static build
+# Kenya Climate & Biodiversity Atlas: static build
 
 A fully static, no-backend version of the IMPACT-ED prototype map. All data
 (climate, GBIF plant records, county boundaries, lakes) is pre-exported to
-GeoJSON in `data/`, loaded directly in the browser with Leaflet — no QGIS
+GeoJSON in `data/`, loaded directly in the browser with Leaflet. No QGIS
 Server, no Docker, no API keys. Deploys anywhere that serves static files.
+
+`index.html` is the landing page (3D rainfall relief hero, project summary).
+`atlas.html` is the full interactive map.
 
 ## Run locally
 
@@ -23,7 +26,7 @@ vercel --prod
 ```
 
 Or without the CLI: push this folder to a GitHub repo and import it in the
-Vercel dashboard (vercel.com/new) — no build command needed, it's a static
+Vercel dashboard (vercel.com/new). No build command needed, it's a static
 site, so leave the framework preset as "Other".
 
 ## Updating the data

@@ -3,219 +3,478 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kenya Climate &amp; Biodiversity Atlas — IMPACT-ED Prototype</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<title>Kenya Climate &amp; Biodiversity Atlas | IMPACT-ED Prototype</title>
+<meta name="description" content="A live, deployable climate-responsive mapping prototype built for the IMPACT-ED placement at Kibabii University, with real rainfall, temperature and biodiversity data for all 47 Kenyan counties.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-  html, body { margin: 0; height: 100%; font-family: 'Segoe UI', system-ui, sans-serif; }
-  #map { height: 100%; width: 100%; background: #0e1116; }
-  .osm-base { filter: grayscale(85%) brightness(1.08) contrast(0.92) saturate(0.4); }
-
-  .brand {
-    position: absolute; top: 12px; left: 12px; z-index: 1000;
-    background: rgba(20,24,31,0.92); color: #eee; padding: 10px 16px;
-    border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.35);
-    max-width: 360px;
+  :root {
+    --bg: #0a0c11;
+    --bg2: #10141b;
+    --card: #141922;
+    --border: #242b38;
+    --text: #e8ecf3;
+    --muted: #8d95a6;
+    --muted2: #5e6676;
+    --accent: #3fd14a;
+    --accent-ink: #052909;
+    --rain1: #cfe6f7; --rain2: #8fc2e8; --rain3: #4f97d6; --rain4: #2171b5; --rain5: #0a3d7a;
   }
-  .brand h1 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
-  .brand .sub { font-size: 11.5px; color: #aab2bf; margin-bottom: 6px; }
-  .brand .meta { font-size: 10.5px; color: #8992a0; line-height: 1.4; }
-
-  .panel {
-    position: absolute; top: 12px; right: 12px; z-index: 1000;
-    background: rgba(255,255,255,0.97); padding: 12px 14px; border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.3); font-size: 12.5px; max-width: 250px;
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
   }
-  .panel h2 { font-size: 12px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.4px; color: #444; }
-  .panel label { display: flex; align-items: center; gap: 6px; margin: 5px 0; cursor: pointer; }
-  .panel .src { font-size: 10.5px; color: #666; margin-top: 10px; line-height: 1.4; border-top: 1px solid #ddd; padding-top: 8px; }
-  .panel .src a { color: #2563eb; }
-
-  .legend {
-    position: absolute; bottom: 20px; left: 12px; z-index: 1000;
-    background: rgba(255,255,255,0.97); padding: 10px 14px; border-radius: 10px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.3); font-size: 11.5px; min-width: 190px;
+  h1, h2, h3, h4, .num, .btn, .eyebrow {
+    font-family: 'Archivo', 'Segoe UI', system-ui, sans-serif;
   }
-  .legend h3 { font-size: 11px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: 0.4px; color: #444; }
-  .legend .row { display: flex; align-items: center; gap: 7px; margin: 2px 0; }
-  .legend .swatch { width: 16px; height: 12px; border-radius: 2px; flex-shrink: 0; }
-  .legend .dot { width: 9px; height: 9px; border-radius: 50%; background: #35c93f; border: 1px solid #1f7a28; flex-shrink: 0; }
-  .legend .group { margin-top: 8px; }
+  a { color: var(--accent); }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
 
-  .leaflet-popup-content { font-size: 12.5px; line-height: 1.5; }
-  .leaflet-popup-content b { color: #1a4d2e; }
+  /* ---------- Hero / 3D ---------- */
+  .hero {
+    position: relative; height: 100vh; min-height: 600px;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 15%, #152030 0%, #0a0c11 72%);
+  }
+  #hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  #hero-canvas:active { cursor: grabbing; }
+  .hero-overlay {
+    position: relative; z-index: 2; text-align: left; padding: 38px 42px;
+    pointer-events: none; max-width: 620px; margin: 0 20px;
+    background: rgba(6,9,14,0.68); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-radius: 4px; border: 1px solid rgba(255,255,255,0.08);
+  }
+  .hero-overlay .eyebrow {
+    font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 16px; font-weight: 700;
+  }
+  .hero-overlay h1 {
+    font-size: clamp(30px, 5vw, 50px); margin: 0 0 16px; font-weight: 800; line-height: 1.08;
+    letter-spacing: -0.01em;
+  }
+  .hero-overlay p {
+    font-size: clamp(14px, 1.6vw, 16px); color: #c3cad8; max-width: 520px;
+    margin: 0 0 30px; line-height: 1.6;
+  }
+  .hero-cta { pointer-events: auto; display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn {
+    display: inline-block; padding: 13px 24px; border-radius: 2px;
+    font-size: 13.5px; font-weight: 700; text-decoration: none; letter-spacing: 0.2px;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background 0.2s ease;
+  }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); }
+  .btn-primary:hover { background: #55e05f; transform: translateY(-2px); box-shadow: 0 8px 28px rgba(63,209,74,0.3); }
+  .btn-secondary { background: transparent; color: var(--text); border: 1px solid #3a4151; }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .scroll-hint {
+    position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+    z-index: 2; color: var(--muted2); font-size: 10.5px; letter-spacing: 1.5px; text-transform: uppercase;
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    animation: bob 2.2s ease-in-out infinite;
+  }
+  .scroll-hint .chev { width: 7px; height: 7px; border-right: 2px solid var(--muted2); border-bottom: 2px solid var(--muted2); transform: rotate(45deg); }
+  @keyframes bob { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 7px); } }
+  .hero-hint {
+    position: absolute; top: 22px; right: 22px; z-index: 2; font-size: 11px; color: var(--muted2);
+    background: rgba(0,0,0,0.35); padding: 7px 13px; border-radius: 2px; letter-spacing: 0.3px;
+  }
+
+  /* ---------- Sections ---------- */
+  section { padding: 100px 24px; max-width: 980px; margin: 0 auto; }
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.8s cubic-bezier(0.22,1,0.36,1), transform 0.8s cubic-bezier(0.22,1,0.36,1); }
+  .reveal.in-view { opacity: 1; transform: translateY(0); }
+
+  .section-label { font-size: 11.5px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted2); font-weight: 700; margin-bottom: 14px; }
+  h2 { font-size: clamp(24px, 3.6vw, 36px); margin: 0 0 20px; font-weight: 800; letter-spacing: -0.01em; max-width: 20ch; }
+  .lede { color: #b7bfcc; font-size: 16px; line-height: 1.75; max-width: 66ch; }
+
+  .quote-block {
+    margin: 32px 0; padding: 26px 30px; background: var(--card); border-radius: 4px;
+    position: relative; max-width: 68ch;
+  }
+  .quote-block .mark { font-size: 46px; line-height: 0; color: var(--accent); position: relative; top: 18px; font-weight: 800; }
+  .quote-block p { margin: 0; color: #d2d8e3; font-size: 15.5px; line-height: 1.7; font-style: italic; }
+  .quote-block cite { display: block; margin-top: 14px; font-style: normal; font-size: 12px; color: var(--muted2); letter-spacing: 0.3px; }
+
+  /* Inline data strip, not a hero-metric card grid */
+  .data-strip {
+    display: flex; flex-wrap: wrap; gap: 0; margin-top: 44px;
+    border-top: 1px solid var(--border);
+  }
+  .data-strip .d {
+    flex: 1 1 160px; padding: 20px 26px 20px 0; border-right: 1px solid var(--border);
+  }
+  .data-strip .d:last-child { border-right: none; }
+  .data-strip .num { font-size: 15px; color: var(--muted); font-weight: 600; }
+  .data-strip .num b { font-size: 30px; color: var(--text); font-weight: 800; display: block; margin-bottom: 2px; }
+
+  /* Editorial numbered rows instead of a uniform card grid */
+  .data-rows { margin-top: 44px; }
+  .data-row {
+    display: grid; grid-template-columns: 70px 1fr; gap: 24px;
+    padding: 28px 0; border-top: 1px solid var(--border);
+    align-items: start;
+  }
+  .data-row:last-child { border-bottom: 1px solid var(--border); }
+  .data-row .n { font-size: 26px; font-weight: 800; color: var(--muted2); line-height: 1; }
+  .data-row h3 { font-size: 17px; margin: 0 0 8px; font-weight: 700; }
+  .data-row p { font-size: 14.5px; color: var(--muted); line-height: 1.65; margin: 0 0 8px; max-width: 58ch; }
+  .data-row .src { font-size: 12px; color: var(--muted2); }
+  .data-row.wide-1 p { max-width: 70ch; }
+
+  .timeline { margin-top: 44px; }
+  .t-item {
+    display: grid; grid-template-columns: 180px 1fr; gap: 24px;
+    padding: 22px 0; border-top: 1px solid var(--border);
+  }
+  .t-item:last-child { border-bottom: 1px solid var(--border); }
+  .t-item .step { font-size: 12px; color: var(--accent); font-weight: 700; letter-spacing: 0.4px; }
+  .t-item h4 { margin: 4px 0 0; font-size: 15px; font-weight: 700; }
+  .t-item p { margin: 8px 0 0; font-size: 14px; color: var(--muted); line-height: 1.65; max-width: 56ch; }
+
+  .open-items { list-style: none; padding: 0; margin: 32px 0 0; display: grid; gap: 1px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .open-items li {
+    background: var(--card); padding: 18px 20px; font-size: 14px; color: #c7cedb;
+    display: flex; gap: 14px; align-items: flex-start; line-height: 1.6;
+  }
+  .open-items li .tag { color: var(--muted2); font-weight: 700; font-size: 11px; letter-spacing: 0.4px; flex-shrink: 0; padding-top: 2px; }
+
+  footer {
+    border-top: 1px solid var(--border); padding: 40px 24px; text-align: center;
+    color: var(--muted2); font-size: 12.5px; line-height: 1.8;
+  }
+  footer a { color: var(--text); }
+  .cta-band {
+    background: var(--card); border-radius: 4px; padding: 48px 36px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px;
+  }
+  .cta-band .copy h3 { margin: 0 0 8px; font-size: 21px; font-weight: 800; }
+  .cta-band .copy p { color: var(--muted); margin: 0; font-size: 14px; max-width: 46ch; }
+
+  @media (max-width: 640px) {
+    .t-item, .data-row { grid-template-columns: 1fr; gap: 8px; }
+    .hero-overlay { padding: 28px 24px; }
+  }
 </style>
 </head>
 <body>
-<div id="map"></div>
 
-<div class="brand">
-  <h1>Kenya — Climate &amp; Biodiversity Atlas</h1>
-  <div class="sub">IMPACT-ED research prototype · Kibabii University placement</div>
-  <div class="meta">Anyadike Divine Chigozirim — University of Nigeria, Nsukka<br>Click any county or green dot for data.</div>
-</div>
-
-<div class="panel">
-  <h2>Layers</h2>
-  <label><input type="checkbox" id="toggleClimate" checked> Rainfall — 2024 total (mm)</label>
-  <label><input type="checkbox" id="toggleTemp"> Temperature — 2024 mean (°C)</label>
-  <label><input type="checkbox" id="toggleGbif" checked> Plant occurrence records (GBIF)</label>
-  <label><input type="checkbox" id="toggleCounties"> County boundaries</label>
-  <label><input type="checkbox" id="toggleLakes" checked> Lakes</label>
-  <div class="src">
-    Rainfall &amp; temperature: Open-Meteo ERA5 archive (county centroid, 2024 daily sums/means).<br>
-    Biodiversity: live records from <a href="https://gbif.org" target="_blank">GBIF.org</a> (Kingdom Plantae, Kenya).<br>
-    Boundaries: GADM v4.1.
+<section class="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-hint">drag to rotate, scroll to zoom</div>
+  <div class="hero-overlay">
+    <div class="eyebrow">IMPACT-ED Research Prototype, Kibabii University</div>
+    <h1>Kenya: Climate &amp; Biodiversity Atlas</h1>
+    <p>The terrain behind this panel is real data: every county extruded by its actual 2024 rainfall total, colored on the same scale as the full atlas.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="atlas.html">Open the interactive atlas</a>
+      <a class="btn btn-secondary" href="#about">What is this?</a>
+    </div>
   </div>
-</div>
+  <div class="scroll-hint"><span>Scroll</span><span class="chev"></span></div>
+</section>
 
-<div class="legend">
-  <div id="legendClimate">
-    <h3>Rainfall (mm/yr)</h3>
-    <div class="row"><span class="swatch" style="background:#f7fbff"></span>290 – 723</div>
-    <div class="row"><span class="swatch" style="background:#c6dbef"></span>723 – 898</div>
-    <div class="row"><span class="swatch" style="background:#6baed6"></span>898 – 1075</div>
-    <div class="row"><span class="swatch" style="background:#2171b5"></span>1075 – 1277</div>
-    <div class="row"><span class="swatch" style="background:#08306b"></span>1277 – 1643</div>
+<section id="about" class="reveal">
+  <div class="section-label">Why this exists</div>
+  <h2>A learning-outcome commitment, made tangible</h2>
+  <p class="lede">
+    This prototype answers three commitments made in the IMPACT-ED application: applying
+    AI-assisted data pipelines to biodiversity and climate datasets, developing practical
+    competency in digital monitoring tools, and prototyping at least one climate-responsive
+    tool that could be deployed or adapted across IMPACT-ED partner institutions.
+  </p>
+
+  <div class="quote-block">
+    <span class="mark">&ldquo;</span>
+    <p>I intend to return to UNN with a replicable framework for integrating climate data
+       tools into the existing Computer Science and Robotics curriculum.</p>
+    <cite>From the original IMPACT-ED motivation letter</cite>
   </div>
-  <div id="legendTemp" style="display:none">
-    <h3>Mean temp (°C)</h3>
-    <div class="row"><span class="swatch" style="background:#ffffb2"></span>15.4 – 17.8</div>
-    <div class="row"><span class="swatch" style="background:#fecc5c"></span>17.8 – 20.1</div>
-    <div class="row"><span class="swatch" style="background:#fd8d3c"></span>20.1 – 22.4</div>
-    <div class="row"><span class="swatch" style="background:#f03b20"></span>22.4 – 26.3</div>
-    <div class="row"><span class="swatch" style="background:#bd0026"></span>26.3 – 30.4</div>
+
+  <p class="lede">
+    Built by Anyadike Divine Chigozirim, University of Nigeria, Nsukka, ahead of a UNN
+    research-team meeting. Scoped deliberately so progress continues whether or not that
+    meeting has happened yet.
+  </p>
+
+  <div class="data-strip">
+    <div class="d"><span class="num"><b>47</b>counties mapped</span></div>
+    <div class="d"><span class="num"><b>3,000+</b>live GBIF plant records</span></div>
+    <div class="d"><span class="num"><b>46</b>lakes and water bodies</span></div>
+    <div class="d"><span class="num"><b>2024</b>climate data year</span></div>
   </div>
-  <div class="group"><div class="row"><span class="dot"></span> GBIF plant record</div></div>
-</div>
+</section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script>
-  var map = L.map('map', { zoomControl: true, preferCanvas: true });
-  map.fitBounds([[-4.9, 33.5], [5.1, 41.9]]);
+<section class="reveal">
+  <div class="section-label">What's actually inside</div>
+  <h2>Real data, not placeholder boundaries</h2>
+  <p class="lede">A map of administrative lines answers nothing on its own. This one carries three independently sourced, live datasets layered together.</p>
 
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors',
-    maxZoom: 13,
-    className: 'osm-base'
-  }).addTo(map);
+  <div class="data-rows">
+    <div class="data-row wide-1">
+      <div class="n">01</div>
+      <div>
+        <h3>Climate: rainfall and temperature</h3>
+        <p>2024 daily precipitation and mean temperature, pulled per county centroid and aggregated into two toggleable choropleth layers on the full atlas.</p>
+        <div class="src">Source: Open-Meteo ERA5 archive, free, no key required</div>
+      </div>
+    </div>
+    <div class="data-row">
+      <div class="n">02</div>
+      <div>
+        <h3>Biodiversity: plant occurrences</h3>
+        <p>3,000 real plant occurrence records across Kenya, each carrying species, genus, basis of record, year and recording institution.</p>
+        <div class="src">Source: GBIF.org, Kingdom Plantae, Kenya</div>
+      </div>
+    </div>
+    <div class="data-row">
+      <div class="n">03</div>
+      <div>
+        <h3>Administrative boundaries</h3>
+        <p>County, sub-county and ward boundaries, extracted and templated so the same pipeline reproduces for any county or country.</p>
+        <div class="src">Source: GADM v4.1</div>
+      </div>
+    </div>
+    <div class="data-row">
+      <div class="n">04</div>
+      <div>
+        <h3>Reproducible infrastructure</h3>
+        <p>Built in QGIS Desktop, automated with PyQGIS, served live through a Dockerized QGIS Server, and exported here as a static, no-backend deploy.</p>
+        <div class="src">QGIS, Docker, GeoJSON, Vercel</div>
+      </div>
+    </div>
+  </div>
+</section>
 
-  L.control.scale({ metric: true, imperial: false, position: 'bottomright' }).addTo(map);
+<section class="reveal">
+  <div class="section-label">How it was built</div>
+  <h2>From a GUI assignment to a deployable tool</h2>
+  <div class="timeline">
+    <div class="t-item">
+      <div><div class="step">Step 1</div></div>
+      <div>
+        <h4>QGIS practical competency</h4>
+        <p>Layer loading, categorized symbology, multi-level labelling, spatial extraction and print layout, demonstrated on Bungoma County.</p>
+      </div>
+    </div>
+    <div class="t-item">
+      <div><div class="step">Step 2</div></div>
+      <div>
+        <h4>A reusable, parameterized template</h4>
+        <p>A county-map generator that reproduces the full workflow for any county given a name and a GADM dataset, verified on Kisumu and beyond.</p>
+      </div>
+    </div>
+    <div class="t-item">
+      <div><div class="step">Step 3</div></div>
+      <div>
+        <h4>A whole-country overview</h4>
+        <p>All 47 counties, 300 sub-counties, 1,442 wards and lake layers combined into one consistent, styled project.</p>
+      </div>
+    </div>
+    <div class="t-item">
+      <div><div class="step">Step 4</div></div>
+      <div>
+        <h4>A live WMS and WFS deployment</h4>
+        <p>The same project served over HTTP through a Dockerized QGIS Server, queryable by any system, not only a desktop app.</p>
+      </div>
+    </div>
+    <div class="t-item">
+      <div><div class="step">Step 5</div></div>
+      <div>
+        <h4>A static, zero-backend public deploy</h4>
+        <p>Data exported once to GeoJSON and served from a CDN, this page, so the prototype is reachable by anyone with no server left running.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
-  var RAIN_BREAKS = [290.4, 723.2, 898.4, 1075.3, 1277.0, 1643.2];
-  var RAIN_COLORS = ['#f7fbff', '#c6dbef', '#6baed6', '#2171b5', '#08306b'];
-  var TEMP_BREAKS = [15.4, 17.8, 20.1, 22.4, 26.3, 30.4];
-  var TEMP_COLORS = ['#ffffb2', '#fecc5c', '#fd8d3c', '#f03b20', '#bd0026'];
+<section class="reveal">
+  <div class="section-label">Honestly tracked</div>
+  <h2>Open items</h2>
+  <ul class="open-items">
+    <li><span class="tag">Next</span> QField offline field-capture setup is installed but not yet run through its interactive packaging wizard.</li>
+    <li><span class="tag">Planned</span> A Nigeria and Nsukka version is next. GADM data there has 2 administrative levels instead of 3, so the ward-level step needs adapting, not just re-running.</li>
+    <li><span class="tag">Open</span> The UNN Nsukka meeting has not happened yet, so questions like herbarium GBIF status, field sensor availability and long-term hosting ownership remain genuinely open.</li>
+  </ul>
+</section>
 
-  function classColor(value, breaks, colors) {
-    for (var i = 0; i < colors.length; i++) {
-      if (value <= breaks[i + 1]) return colors[i];
-    }
-    return colors[colors.length - 1];
+<section class="reveal">
+  <div class="cta-band">
+    <div class="copy">
+      <h3>See the live data, not just this summary</h3>
+      <p>Toggle rainfall versus temperature, click any county or plant record, explore the full interactive atlas.</p>
+    </div>
+    <a class="btn btn-primary" href="atlas.html">Open the interactive atlas</a>
+  </div>
+</section>
+
+<footer>
+  Anyadike Divine Chigozirim, University of Nigeria, Nsukka &middot; IMPACT-ED Trainee, Kibabii University<br>
+  <a href="https://github.com/Sage-senpai/Kenya-atlas" target="_blank">Source on GitHub</a>
+</footer>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
   }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-  function fieldRows(props) {
-    var skip = { fid: 1, OBJECTID: 1 };
-    var rows = '';
-    for (var k in props) {
-      if (skip[k] || props[k] === null || props[k] === '') continue;
-      rows += '<div><b>' + k + ':</b> ' + props[k] + '</div>';
-    }
-    return rows || '<i>No attributes</i>';
-  }
-
-  var climateMode = 'rain'; // 'rain' | 'temp'
-  var climateLayer, countiesLayer, lakesLayer, gbifLayer;
-
-  function climateStyle(feature) {
-    var v = climateMode === 'rain' ? feature.properties.rain_mm_2024 : feature.properties.temp_c_2024;
-    var breaks = climateMode === 'rain' ? RAIN_BREAKS : TEMP_BREAKS;
-    var colors = climateMode === 'rain' ? RAIN_COLORS : TEMP_COLORS;
-    return {
-      fillColor: classColor(v, breaks, colors),
-      fillOpacity: 0.75,
-      color: '#444',
-      weight: 0.6
-    };
-  }
-
-  fetch('data/climate.geojson').then(function (r) { return r.json(); }).then(function (gj) {
-    climateLayer = L.geoJSON(gj, {
-      style: climateStyle,
-      onEachFeature: function (feature, layer) {
-        layer.on('click', function () {
-          L.popup({ maxWidth: 280 }).setLatLng(layer.getBounds().getCenter())
-            .setContent(fieldRows(feature.properties)).openOn(map);
-        });
-      }
-    }).addTo(map);
+// ---------- Reveal-on-scroll ----------
+var io = new IntersectionObserver(function (entries) {
+  entries.forEach(function (e) {
+    if (e.isIntersecting) { e.target.classList.add('in-view'); io.unobserve(e.target); }
   });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
 
-  fetch('data/lakes.geojson').then(function (r) { return r.json(); }).then(function (gj) {
-    lakesLayer = L.geoJSON(gj, {
-      style: { fillColor: '#3182bd', fillOpacity: 0.6, color: '#2b6cb0', weight: 0.5 }
-    }).addTo(map);
-  });
-
-  fetch('data/counties.geojson').then(function (r) { return r.json(); }).then(function (gj) {
-    countiesLayer = L.geoJSON(gj, {
-      style: { fillOpacity: 0, color: '#555', weight: 1 },
-      onEachFeature: function (feature, layer) {
-        layer.on('click', function () {
-          L.popup({ maxWidth: 280 }).setLatLng(layer.getBounds().getCenter())
-            .setContent(fieldRows(feature.properties)).openOn(map);
+// ---------- Animated counters ----------
+var counted = false;
+var statsSection = document.querySelector('.data-strip');
+if (statsSection) {
+  new IntersectionObserver(function (entries, obs) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting && !counted) {
+        counted = true;
+        document.querySelectorAll('.data-strip b').forEach(function (el) {
+          var raw = el.textContent.replace(/[^0-9]/g, '');
+          var target = parseInt(raw, 10);
+          var suffix = el.textContent.replace(/[0-9,]/g, '');
+          var dur = 1100, start = performance.now();
+          function step(now) {
+            var p = Math.min(1, (now - start) / dur);
+            el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString() + suffix;
+            if (p < 1) requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
         });
+        obs.disconnect();
       }
+    });
+  }, { threshold: 0.3 }).observe(statsSection);
+}
+
+// ---------- 3D rainfall relief hero ----------
+var RAIN_BREAKS = [290.4, 723.2, 898.4, 1075.3, 1277.0, 1643.2];
+var RAIN_COLORS = [0xcfe6f7, 0x8fc2e8, 0x4f97d6, 0x2171b5, 0x0a3d7a];
+function classColor(v) {
+  for (var i = 0; i < RAIN_COLORS.length; i++) if (v <= RAIN_BREAKS[i + 1]) return RAIN_COLORS[i];
+  return RAIN_COLORS[RAIN_COLORS.length - 1];
+}
+
+var canvas = document.getElementById('hero-canvas');
+var heroEl = document.querySelector('.hero');
+var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(heroEl.clientWidth, heroEl.clientHeight);
+
+var scene = new THREE.Scene();
+var camera = new THREE.PerspectiveCamera(40, heroEl.clientWidth / heroEl.clientHeight, 0.1, 500);
+camera.position.set(-12, 58, 92);
+
+var controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.minDistance = 45;
+controls.maxDistance = 170;
+controls.maxPolarAngle = Math.PI / 2.1;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.7;
+controls.target.set(0, 0, 0);
+
+var resumeTimer = null;
+controls.addEventListener('start', function () {
+  controls.autoRotate = false;
+  if (resumeTimer) clearTimeout(resumeTimer);
+});
+controls.addEventListener('end', function () {
+  resumeTimer = setTimeout(function () { controls.autoRotate = true; }, 3500);
+});
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+var sun = new THREE.DirectionalLight(0xffffff, 1.3);
+sun.position.set(40, 80, 30);
+scene.add(sun);
+var fill = new THREE.DirectionalLight(0x3b6ea5, 0.35);
+fill.position.set(-50, 20, -40);
+scene.add(fill);
+
+var group = new THREE.Group();
+scene.add(group);
+
+var SCALE = 7.0;
+var MAX_HEIGHT = 10;
+
+fetch('data/climate.geojson').then(function (r) { return r.json(); }).then(function (gj) {
+  var centerLon = 37.9, centerLat = 0.3;
+  var minRain = RAIN_BREAKS[0], maxRain = RAIN_BREAKS[RAIN_BREAKS.length - 1];
+
+  gj.features.forEach(function (feature) {
+    var rain = feature.properties.rain_mm_2024;
+    var height = 1 + ((rain - minRain) / (maxRain - minRain)) * MAX_HEIGHT;
+    var color = classColor(rain);
+
+    var polys = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+    polys.forEach(function (rings) {
+      var shape = new THREE.Shape();
+      rings[0].forEach(function (pt, i) {
+        var x = (pt[0] - centerLon) * SCALE;
+        var y = (pt[1] - centerLat) * SCALE;
+        if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+      });
+      for (var h = 1; h < rings.length; h++) {
+        var hole = new THREE.Path();
+        rings[h].forEach(function (pt, i) {
+          var x = (pt[0] - centerLon) * SCALE;
+          var y = (pt[1] - centerLat) * SCALE;
+          if (i === 0) hole.moveTo(x, y); else hole.lineTo(x, y);
+        });
+        shape.holes.push(hole);
+      }
+
+      var geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 2 });
+      geo.computeVertexNormals();
+      var mat = new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide });
+      var mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.x = -Math.PI / 2;
+      group.add(mesh);
+
+      var edges = new THREE.EdgesGeometry(geo, 25);
+      var line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x08121e, transparent: true, opacity: 0.4 }));
+      line.rotation.x = -Math.PI / 2;
+      group.add(line);
     });
   });
 
-  fetch('data/gbif.geojson').then(function (r) { return r.json(); }).then(function (gj) {
-    gbifLayer = L.geoJSON(gj, {
-      pointToLayer: function (feature, latlng) {
-        return L.circleMarker(latlng, {
-          radius: 4, fillColor: '#35c93f', color: '#1f7a28',
-          weight: 1, fillOpacity: 0.85
-        });
-      },
-      onEachFeature: function (feature, layer) {
-        layer.bindPopup(fieldRows(feature.properties), { maxWidth: 260 });
-      }
-    }).addTo(map);
-  });
+  var box = new THREE.Box3().setFromObject(group);
+  var center = box.getCenter(new THREE.Vector3());
+  group.position.x -= center.x;
+  group.position.z -= center.z;
+});
 
-  document.getElementById('toggleClimate').onchange = function (e) {
-    if (e.target.checked) {
-      document.getElementById('toggleTemp').checked = false;
-      climateMode = 'rain';
-      document.getElementById('legendTemp').style.display = 'none';
-      document.getElementById('legendClimate').style.display = 'block';
-      if (climateLayer) { climateLayer.setStyle(climateStyle); climateLayer.addTo(map); }
-    } else if (climateLayer) {
-      map.removeLayer(climateLayer);
-    }
-  };
-  document.getElementById('toggleTemp').onchange = function (e) {
-    if (e.target.checked) {
-      document.getElementById('toggleClimate').checked = false;
-      climateMode = 'temp';
-      document.getElementById('legendClimate').style.display = 'none';
-      document.getElementById('legendTemp').style.display = 'block';
-      if (climateLayer) { climateLayer.setStyle(climateStyle); climateLayer.addTo(map); }
-    } else if (climateLayer) {
-      map.removeLayer(climateLayer);
-    }
-  };
-  document.getElementById('toggleGbif').onchange = function (e) {
-    if (!gbifLayer) return;
-    e.target.checked ? gbifLayer.addTo(map) : map.removeLayer(gbifLayer);
-  };
-  document.getElementById('toggleCounties').onchange = function (e) {
-    if (!countiesLayer) return;
-    e.target.checked ? countiesLayer.addTo(map) : map.removeLayer(countiesLayer);
-  };
-  document.getElementById('toggleLakes').onchange = function (e) {
-    if (!lakesLayer) return;
-    e.target.checked ? lakesLayer.addTo(map) : map.removeLayer(lakesLayer);
-  };
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', function () {
+  var w = heroEl.clientWidth, h = heroEl.clientHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+});
 </script>
 </body>
 </html>
