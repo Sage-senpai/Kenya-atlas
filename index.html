@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kenya Climate &amp; Biodiversity Atlas — IMPACT-ED Prototype</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<style>
+  html, body { margin: 0; height: 100%; font-family: 'Segoe UI', system-ui, sans-serif; }
+  #map { height: 100%; width: 100%; background: #0e1116; }
+  .osm-base { filter: grayscale(85%) brightness(1.08) contrast(0.92) saturate(0.4); }
+
+  .brand {
+    position: absolute; top: 12px; left: 12px; z-index: 1000;
+    background: rgba(20,24,31,0.92); color: #eee; padding: 10px 16px;
+    border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.35);
+    max-width: 360px;
+  }
+  .brand h1 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
+  .brand .sub { font-size: 11.5px; color: #aab2bf; margin-bottom: 6px; }
+  .brand .meta { font-size: 10.5px; color: #8992a0; line-height: 1.4; }
+
+  .panel {
+    position: absolute; top: 12px; right: 12px; z-index: 1000;
+    background: rgba(255,255,255,0.97); padding: 12px 14px; border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.3); font-size: 12.5px; max-width: 250px;
+  }
+  .panel h2 { font-size: 12px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.4px; color: #444; }
+  .panel label { display: flex; align-items: center; gap: 6px; margin: 5px 0; cursor: pointer; }
+  .panel .src { font-size: 10.5px; color: #666; margin-top: 10px; line-height: 1.4; border-top: 1px solid #ddd; padding-top: 8px; }
+  .panel .src a { color: #2563eb; }
+
+  .legend {
+    position: absolute; bottom: 20px; left: 12px; z-index: 1000;
+    background: rgba(255,255,255,0.97); padding: 10px 14px; border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.3); font-size: 11.5px; min-width: 190px;
+  }
+  .legend h3 { font-size: 11px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: 0.4px; color: #444; }
+  .legend .row { display: flex; align-items: center; gap: 7px; margin: 2px 0; }
+  .legend .swatch { width: 16px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+  .legend .dot { width: 9px; height: 9px; border-radius: 50%; background: #35c93f; border: 1px solid #1f7a28; flex-shrink: 0; }
+  .legend .group { margin-top: 8px; }
+
+  .leaflet-popup-content { font-size: 12.5px; line-height: 1.5; }
+  .leaflet-popup-content b { color: #1a4d2e; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="brand">
+  <h1>Kenya — Climate &amp; Biodiversity Atlas</h1>
+  <div class="sub">IMPACT-ED research prototype · Kibabii University placement</div>
+  <div class="meta">Anyadike Divine Chigozirim — University of Nigeria, Nsukka<br>Click any county or green dot for data.</div>
+</div>
+
+<div class="panel">
+  <h2>Layers</h2>
+  <label><input type="checkbox" id="toggleClimate" checked> Rainfall — 2024 total (mm)</label>
+  <label><input type="checkbox" id="toggleTemp"> Temperature — 2024 mean (°C)</label>
+  <label><input type="checkbox" id="toggleGbif" checked> Plant occurrence records (GBIF)</label>
+  <label><input type="checkbox" id="toggleCounties"> County boundaries</label>
+  <label><input type="checkbox" id="toggleLakes" checked> Lakes</label>
+  <div class="src">
+    Rainfall &amp; temperature: Open-Meteo ERA5 archive (county centroid, 2024 daily sums/means).<br>
+    Biodiversity: live records from <a href="https://gbif.org" target="_blank">GBIF.org</a> (Kingdom Plantae, Kenya).<br>
+    Boundaries: GADM v4.1.
+  </div>
+</div>
+
+<div class="legend">
+  <div id="legendClimate">
+    <h3>Rainfall (mm/yr)</h3>
+    <div class="row"><span class="swatch" style="background:#f7fbff"></span>290 – 723</div>
+    <div class="row"><span class="swatch" style="background:#c6dbef"></span>723 – 898</div>
+    <div class="row"><span class="swatch" style="background:#6baed6"></span>898 – 1075</div>
+    <div class="row"><span class="swatch" style="background:#2171b5"></span>1075 – 1277</div>
+    <div class="row"><span class="swatch" style="background:#08306b"></span>1277 – 1643</div>
+  </div>
+  <div id="legendTemp" style="display:none">
+    <h3>Mean temp (°C)</h3>
+    <div class="row"><span class="swatch" style="background:#ffffb2"></span>15.4 – 17.8</div>
+    <div class="row"><span class="swatch" style="background:#fecc5c"></span>17.8 – 20.1</div>
+    <div class="row"><span class="swatch" style="background:#fd8d3c"></span>20.1 – 22.4</div>
+    <div class="row"><span class="swatch" style="background:#f03b20"></span>22.4 – 26.3</div>
+    <div class="row"><span class="swatch" style="background:#bd0026"></span>26.3 – 30.4</div>
+  </div>
+  <div class="group"><div class="row"><span class="dot"></span> GBIF plant record</div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+  var map = L.map('map', { zoomControl: true, preferCanvas: true });
+  map.fitBounds([[-4.9, 33.5], [5.1, 41.9]]);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 13,
+    className: 'osm-base'
+  }).addTo(map);
+
+  L.control.scale({ metric: true, imperial: false, position: 'bottomright' }).addTo(map);
+
+  var RAIN_BREAKS = [290.4, 723.2, 898.4, 1075.3, 1277.0, 1643.2];
+  var RAIN_COLORS = ['#f7fbff', '#c6dbef', '#6baed6', '#2171b5', '#08306b'];
+  var TEMP_BREAKS = [15.4, 17.8, 20.1, 22.4, 26.3, 30.4];
+  var TEMP_COLORS = ['#ffffb2', '#fecc5c', '#fd8d3c', '#f03b20', '#bd0026'];
+
+  function classColor(value, breaks, colors) {
+    for (var i = 0; i < colors.length; i++) {
+      if (value <= breaks[i + 1]) return colors[i];
+    }
+    return colors[colors.length - 1];
+  }
+
+  function fieldRows(props) {
+    var skip = { fid: 1, OBJECTID: 1 };
+    var rows = '';
+    for (var k in props) {
+      if (skip[k] || props[k] === null || props[k] === '') continue;
+      rows += '<div><b>' + k + ':</b> ' + props[k] + '</div>';
+    }
+    return rows || '<i>No attributes</i>';
+  }
+
+  var climateMode = 'rain'; // 'rain' | 'temp'
+  var climateLayer, countiesLayer, lakesLayer, gbifLayer;
+
+  function climateStyle(feature) {
+    var v = climateMode === 'rain' ? feature.properties.rain_mm_2024 : feature.properties.temp_c_2024;
+    var breaks = climateMode === 'rain' ? RAIN_BREAKS : TEMP_BREAKS;
+    var colors = climateMode === 'rain' ? RAIN_COLORS : TEMP_COLORS;
+    return {
+      fillColor: classColor(v, breaks, colors),
+      fillOpacity: 0.75,
+      color: '#444',
+      weight: 0.6
+    };
+  }
+
+  fetch('data/climate.geojson').then(function (r) { return r.json(); }).then(function (gj) {
+    climateLayer = L.geoJSON(gj, {
+      style: climateStyle,
+      onEachFeature: function (feature, layer) {
+        layer.on('click', function () {
+          L.popup({ maxWidth: 280 }).setLatLng(layer.getBounds().getCenter())
+            .setContent(fieldRows(feature.properties)).openOn(map);
+        });
+      }
+    }).addTo(map);
+  });
+
+  fetch('data/lakes.geojson').then(function (r) { return r.json(); }).then(function (gj) {
+    lakesLayer = L.geoJSON(gj, {
+      style: { fillColor: '#3182bd', fillOpacity: 0.6, color: '#2b6cb0', weight: 0.5 }
+    }).addTo(map);
+  });
+
+  fetch('data/counties.geojson').then(function (r) { return r.json(); }).then(function (gj) {
+    countiesLayer = L.geoJSON(gj, {
+      style: { fillOpacity: 0, color: '#555', weight: 1 },
+      onEachFeature: function (feature, layer) {
+        layer.on('click', function () {
+          L.popup({ maxWidth: 280 }).setLatLng(layer.getBounds().getCenter())
+            .setContent(fieldRows(feature.properties)).openOn(map);
+        });
+      }
+    });
+  });
+
+  fetch('data/gbif.geojson').then(function (r) { return r.json(); }).then(function (gj) {
+    gbifLayer = L.geoJSON(gj, {
+      pointToLayer: function (feature, latlng) {
+        return L.circleMarker(latlng, {
+          radius: 4, fillColor: '#35c93f', color: '#1f7a28',
+          weight: 1, fillOpacity: 0.85
+        });
+      },
+      onEachFeature: function (feature, layer) {
+        layer.bindPopup(fieldRows(feature.properties), { maxWidth: 260 });
+      }
+    }).addTo(map);
+  });
+
+  document.getElementById('toggleClimate').onchange = function (e) {
+    if (e.target.checked) {
+      document.getElementById('toggleTemp').checked = false;
+      climateMode = 'rain';
+      document.getElementById('legendTemp').style.display = 'none';
+      document.getElementById('legendClimate').style.display = 'block';
+      if (climateLayer) { climateLayer.setStyle(climateStyle); climateLayer.addTo(map); }
+    } else if (climateLayer) {
+      map.removeLayer(climateLayer);
+    }
+  };
+  document.getElementById('toggleTemp').onchange = function (e) {
+    if (e.target.checked) {
+      document.getElementById('toggleClimate').checked = false;
+      climateMode = 'temp';
+      document.getElementById('legendClimate').style.display = 'none';
+      document.getElementById('legendTemp').style.display = 'block';
+      if (climateLayer) { climateLayer.setStyle(climateStyle); climateLayer.addTo(map); }
+    } else if (climateLayer) {
+      map.removeLayer(climateLayer);
+    }
+  };
+  document.getElementById('toggleGbif').onchange = function (e) {
+    if (!gbifLayer) return;
+    e.target.checked ? gbifLayer.addTo(map) : map.removeLayer(gbifLayer);
+  };
+  document.getElementById('toggleCounties').onchange = function (e) {
+    if (!countiesLayer) return;
+    e.target.checked ? countiesLayer.addTo(map) : map.removeLayer(countiesLayer);
+  };
+  document.getElementById('toggleLakes').onchange = function (e) {
+    if (!lakesLayer) return;
+    e.target.checked ? lakesLayer.addTo(map) : map.removeLayer(lakesLayer);
+  };
+</script>
+</body>
+</html>
